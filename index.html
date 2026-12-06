@@ -274,7 +274,17 @@ details.ent[open] summary::before{content:"▾ "}
 .mt-meet .n{white-space:pre-wrap;font-size:14px;margin-top:2px}
 .mt-mine{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0;padding:12px;border:1px dashed var(--line2);border-radius:10px}
 .mt-mine .input{flex:1 1 220px;min-width:0}
-.mt-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.mt-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:6px}
+.mt-cols .pend li{color:var(--muted)}
+.mt-check{display:flex;flex-direction:column;gap:8px;padding:12px 16px;margin-bottom:14px;border:1px solid var(--line2);background:var(--panel);border-radius:12px}
+.mt-check .me-st{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+.mt-check .me-st.done b{color:var(--ok)}
+.mt-check .me-st:not(.done){color:var(--text)}
+.mt-check .me-st .btn{margin-left:auto}
+.mt-check .prog{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
+.mt-check .prog .ok{color:var(--ok)}
+.mt-check .prog .btn{margin-left:auto}
+.mt-cell .okc{font:700 11px/1.2 var(--mono);color:var(--ok)}
 .mt-cols h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .mt-cols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
 .mt-cols li{font-size:14px;overflow-wrap:anywhere}
@@ -288,11 +298,12 @@ details.ent[open] summary::before{content:"▾ "}
   .mt-cal{padding:10px}
   .mt-grid{gap:3px}
   .mt-cell{min-height:56px;padding:4px;border-radius:6px}.mt-cell.mine{padding:3px}
-  .mt-cell .cnt{font-size:10.5px}.mt-cell .pin .tm{display:none}
+  .mt-cell .cnt,.mt-cell .okc{font-size:10px}.mt-cell .pin .tm{display:none}
   .mt-cell .me{top:3px;right:3px;font-size:9px;padding:1px 3px}
   .mt-cell.today .d::after{content:''}
   .mt-cell.today .d{color:var(--gold)}
   .mt-cols{grid-template-columns:1fr}
+  .mt-check .me-st .btn,.mt-check .prog .btn{margin-left:0}
 }
 .input,select.input,textarea.input{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;outline:none}
 .input:focus{border-color:var(--red)}
@@ -893,6 +904,7 @@ function makeSupaApi(){
     const m = e.message || '';
     if (/row-level security|permission denied/i.test(m)) return '권한이 없어요.';
     if (/duplicate key/i.test(m)) return '이미 처리된 요청이에요.';
+    if (/meeting_check/i.test(m) && /schema cache|could not find/i.test(m)) return '일정 확인 DB가 아직 없어요. 관리자가 Supabase에서 007 업데이트를 실행해야 해요.';
     if (/set_rocket_alias/i.test(m) && /schema cache|could not find/i.test(m)) return '표시 닉네임 DB가 아직 없어요. Supabase에서 006 업데이트를 실행해 주세요.';
     if (/meeting_absences|meetings|rocket_roster/i.test(m) && /schema cache|does not exist|could not find/i.test(m)) return '회의 일정 DB가 아직 없어요. 관리자가 Supabase에서 005 업데이트를 실행해야 해요.';
     if (/profiles_verified_mc_name/i.test(m)) return '이미 다른 사람이 인증받은 닉네임이에요.';
@@ -971,12 +983,15 @@ function makeSupaApi(){
         run(sb.from('meetings').select('*, creator:profiles(*)').eq('status', 'set').gte('starts_at', fromIso).lte('starts_at', toIso).order('starts_at')),
         run(sb.from('meetings').select('*').eq('status', 'set').gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)),
       ]);
-      return { roster, absences, meetings, next: next[0] || null };
+      // 일정 확인 (007 업데이트 전이면 null → 확인 기능 없이 예전처럼 표시)
+      const ck = await sb.from('meeting_checks').select('user_id,checked_at');
+      return { roster, absences, meetings, next: next[0] || null, checks: ck.error ? null : ck.data };
     },
     addAbsence(day, note){ return run(sb.from('meeting_absences').insert({ day, note })); },
     setAbsenceNote(day, note){ return run(sb.from('meeting_absences').update({ note }).eq('day', day).eq('user_id', S.me.id)); },
     removeAbsence(day){ return run(sb.from('meeting_absences').delete().eq('day', day).eq('user_id', S.me.id)); },
     meeting(body){ return call('/api/meeting', body); },
+    setMeetingCheck(checked){ return run(sb.rpc('meeting_check', { checked })); },
     async setMcName(id, mc_name){ return run(sb.from('profiles').update({ mc_name }).eq('id', id)); },
     listProfiles(){ return run(sb.from('profiles').select('*').order('created_at', { ascending:true })); },
     async fixedAdmins(){ return (await run(sb.from('fixed_admins').select('mc_name'))).map(r => r.mc_name); },
@@ -1047,6 +1062,7 @@ function makeDemoApi(){
       { user_id:'u3', day:dPlus(4), note:'늦게 참석' }, { user_id:'u8', day:dPlus(9), note:'' },
       { user_id:'u2', day:dPlus(11), note:'가족 여행' }, { user_id:'u7', day:dPlus(11), note:'' }, { user_id:'u8', day:dPlus(11), note:'시험' }, { user_id:'u1', day:dPlus(11), note:'' },
     ],
+    checks:[ { user_id:'u2', checked_at:t(30) }, { user_id:'u3', checked_at:t(90) } ],
     meetings:[
       { id:1, starts_at:new Date(`${dPlus(6)}T21:00:00+09:00`).toISOString(), note:'마을 회관 2층 · 다음 달 대회 준비', status:'set', created_by:'u1', created_at:t(5) },
     ],
@@ -1143,7 +1159,13 @@ function makeDemoApi(){
       const meetings = live.filter(mt => { const d = kstDayOf(mt.starts_at); return d >= from && d <= to; })
         .map(mt => ({ ...mt, creator:pub(prof(mt.created_by)) }));
       const next = live.filter(mt => new Date(mt.starts_at) > new Date()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0] || null;
-      return { roster, absences, meetings, next };
+      return { roster, absences, meetings, next, checks:D.checks.map(c => ({ ...c })) };
+    },
+    async setMeetingCheck(checked){
+      await pause(); const me = meId();
+      if (!access(prof(me)).rocket) throw new Error('로켓단만 일정 확인을 할 수 있어요.');
+      D.checks = D.checks.filter(c => c.user_id !== me);
+      if (checked) D.checks.push({ user_id:me, checked_at:nowIso() });
     },
     async addAbsence(day, note){
       await pause(); const me = meId();
@@ -1161,8 +1183,14 @@ function makeDemoApi(){
         const starts = new Date(`${b.day}T${b.time}:00+09:00`);
         if (starts <= new Date()) throw new Error('회의 시간은 지금보다 뒤여야 해요.');
         const mt = { id:++seq, starts_at:starts.toISOString(), note:String(b.note || '').slice(0, 300), status:'set', created_by:meId(), created_at:nowIso() };
-        D.meetings.push(mt);
-        return { ok:true, meeting:mt, dm:{ sent:members, failed:[] }, members };
+        D.meetings.push(mt); D.checks = [];
+        return { ok:true, meeting:mt, dm:{ sent:members, failed:[] }, members, reset:true };
+      }
+      if (b.action === 'remind') {
+        const done = new Set(D.checks.map(c => c.user_id));
+        const left = D.profiles.filter(p => access(p).rocket && !done.has(p.id));
+        if (!left.length) throw new Error('모든 단원이 일정 확인을 마쳤어요.');
+        return { ok:true, dm:{ sent:left.length, failed:[] }, count:left.length };
       }
       const mt = byId(D.meetings, b.id);
       if (!mt || mt.status !== 'set') throw new Error('이미 취소됐거나 없는 회의예요.');
@@ -1696,6 +1724,25 @@ async function viewMeet(head, seg){
   for (const mt of data.meetings || []) (meetByDay[kstDayOf(mt.starts_at)] ||= []).push(mt);
   if (!M.day || M.day.slice(0, 7) !== M.month) M.day = today.slice(0, 7) === M.month ? today : null;
 
+  // 일정 확인: 확인한 사람만 불참이 아닌 날에 "참석 가능". (007 전이면 checks=null → 모두 확인한 것처럼)
+  const checkOn = Array.isArray(data.checks);
+  const checkedAt = new Map((data.checks || []).filter(c => member.has(c.user_id)).map(c => [c.user_id, c.checked_at]));
+  const isChecked = (id) => !checkOn || checkedAt.has(id);
+  const unchecked = roster.filter(p => !isChecked(p.id));
+  const availOf = (day) => { const ab = new Set((byDay[day] || []).map(x => x.user.id)); return roster.filter(p => isChecked(p.id) && !ab.has(p.id)); };
+  const a = acc();
+  const myAt = checkedAt.get(S.me.id);
+  const checkBox = !checkOn ? (a.admin ? '<div class="mt-check"><span class="muted" style="font-size:13px">‘내 일정 확인 완료’ 기능을 쓰려면 Supabase에서 007 업데이트를 실행해 주세요.</span></div>' : '') : `<div class="mt-check">
+      <div class="me-st ${myAt ? 'done' : ''}">${myAt
+        ? `✅ <b>내 일정 확인 완료</b> <span class="muted">· ${esc(dayLabel(kstDayOf(myAt)))} ${kstTimeOf(myAt)}</span>
+           <button class="btn sm ghost" data-act="meet-check" data-on="0">확인 취소</button>`
+        : `<span>못 오는 날을 모두 체크했다면 눌러 주세요. <b>못 오는 날이 없어도</b> 눌러야 참석 가능으로 표시돼요.</span>
+           <button class="btn sm red" data-act="meet-check" data-on="1">✅ 내 일정 확인 완료</button>`}</div>
+      <div class="prog">확인 완료 <b>${total - unchecked.length} / ${total}명</b>${unchecked.length
+        ? ` <span class="muted">· 미확인: ${unchecked.map(p => esc(rkName(p))).join(', ')}</span>` : ' <span class="ok">· 전원 확인 🎉</span>'}
+        ${a.admin && unchecked.length ? `<button class="btn sm ghost" data-act="meet-remind" data-n="${unchecked.length}">🔔 미확인자에게 DM 보내기</button>` : ''}</div>
+    </div>`;
+
   // 다음 회의
   const nx = data.next;
   const next = nx ? `<div class="mt-next">📌 <span>다음 회의</span> <b>${dayLabel(kstDayOf(nx.starts_at))} ${kstTimeOf(nx.starts_at)}</b>
@@ -1705,9 +1752,10 @@ async function viewMeet(head, seg){
   // 이번 달에서 불참이 가장 적은 날 (오늘 이후)
   const future = [];
   for (let d = 1; d <= last; d++) { const day = ymd(y, m, d); if (day >= today) future.push(day); }
-  const best = total ? future.map(day => [day, (byDay[day] || []).length]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3) : [];
-  const bestHtml = best.length ? `<div class="mt-best">👍 회의하기 좋은 날 ${best.map(([day, n]) =>
-    `<button data-act="meet-go" data-day="${day}">${dayLabel(day)} · 불참 ${n}명</button>`).join('')}</div>` : '';
+  const best = total ? future.map(day => [day, (byDay[day] || []).length, availOf(day).length])
+    .sort((a, b) => a[1] - b[1] || b[2] - a[2] || (a[0] < b[0] ? -1 : 1)).slice(0, 3) : [];
+  const bestHtml = best.length ? `<div class="mt-best">👍 회의하기 좋은 날 ${best.map(([day, n, ok]) =>
+    `<button data-act="meet-go" data-day="${day}">${dayLabel(day)} · 불참 ${n} · 가능 ${ok}</button>`).join('')}</div>` : '';
 
   // 달력
   const marking = M.mode === 'mark';
@@ -1723,7 +1771,9 @@ async function viewMeet(head, seg){
       data-act="meet-day" data-day="${day}" style="--heat:${heat.toFixed(3)}" aria-label="${dayLabel(day)} 불참 ${n}명${mine ? ', 나 불참' : ''}">
       <span class="d">${d}</span>
       ${(meetByDay[day] || []).map(mt => `<span class="pin">📌<span class="tm"> ${kstTimeOf(mt.starts_at)}</span></span>`).join('')}
-      ${n ? `<span class="cnt">❌ ${n}</span>` : (!past && total ? '<span class="okdot" title="불참 없음"></span>' : '')}
+      ${n ? `<span class="cnt">❌ ${n}</span>` : ''}
+      ${!past && checkOn && total ? `<span class="okc">✅ ${availOf(day).length}</span>` : ''}
+      ${!n && !past && total && !unchecked.length ? '<span class="okdot" title="전원 확인 · 불참 없음"></span>' : ''}
       ${mine ? '<span class="me">나</span>' : ''}
     </button>`;
   }
@@ -1746,7 +1796,8 @@ async function viewMeet(head, seg){
     <div class="mt-grid">${cells}</div>
     <div class="mt-legend">
       <span><i style="background:rgba(224,40,47,.55)"></i>진할수록 불참이 많아요</span>
-      <span><i style="background:var(--ok);border-radius:50%"></i>불참 없음</span>
+      ${checkOn ? '<span>✅ 참석 가능 (확인한 사람만)</span>' : ''}
+      <span><i style="background:var(--ok);border-radius:50%"></i>${checkOn ? '전원 확인 · 불참 없음' : '불참 없음'}</span>
       <span><i style="border:2px solid var(--red2)"></i>내 불참</span>
       <span>📌 확정된 회의</span>
       <span>로켓단 ${total}명</span>
@@ -1754,16 +1805,16 @@ async function viewMeet(head, seg){
   </section>`;
 
   const detail = M.day
-    ? meetDetail(M.day, { list:byDay[M.day] || [], mts:meetByDay[M.day] || [], roster, total, today })
+    ? meetDetail(M.day, { list:byDay[M.day] || [], mts:meetByDay[M.day] || [], roster, total, today, avail:availOf(M.day), unchecked })
     : '<div class="empty mt-detail">날짜를 누르면 누가 불참인지 볼 수 있어요.</div>';
-  return `${head}<div class="toolbar">${seg}</div>${next}${bestHtml}${cal}${detail}`;
+  return `${head}<div class="toolbar">${seg}</div>${next}${checkBox}${bestHtml}${cal}${detail}`;
 }
 
-function meetDetail(day, { list, mts, roster, total, today }){
+function meetDetail(day, { list, mts, roster, total, today, avail, unchecked }){
   const a = acc(), past = day < today;
   const mineRow = list.find(x => x.user.id === S.me.id);
   const absent = new Set(list.map(x => x.user.id));
-  const avail = roster.filter(p => !absent.has(p.id));
+  const pending = unchecked.filter(p => !absent.has(p.id));   // 불참 체크한 사람은 미확인이어도 불참으로
   const meetHtml = mts.map(mt => `<div class="mt-meet">
       <div><div class="t">📌 ${kstTimeOf(mt.starts_at)} 회의 확정</div>
         ${mt.note ? `<div class="n">${esc(mt.note)}</div>` : ''}
@@ -1785,16 +1836,18 @@ function meetDetail(day, { list, mts, roster, total, today }){
         <span class="muted" style="font-size:12.5px">확정하면 로켓단 ${total}명에게 디스코드 DM이 가요.</span>
       </div>
       <textarea class="input" id="meet-mnote" maxlength="300" placeholder="메모 (선택) 예: 마을 회관 2층 · 안건: 다음 달 대회 준비"></textarea>
-      <div class="row"><button class="btn red" data-act="meet-create" data-day="${day}">회의 확정하고 알림 보내기</button></div>
+      <div class="row"><button class="btn red" data-act="meet-create" data-day="${day}">회의 확정하고 알림 보내기</button>
+        <span class="muted" style="font-size:12.5px">확정하면 모두의 ‘일정 확인’이 초기화돼요. 불참 체크는 그대로 남아요.</span></div>
     </details>` : '';
   const li = (x) => `<li><b>${esc(rkName(x.user))}</b>${x.note ? ` <span>— ${esc(x.note)}</span>` : ''}</li>`;
   return `<section class="panel mt-detail" id="meet-detail">
     <h3>${dayLabel(day)}</h3>
-    <div class="sum">${past ? '지난 날짜 · ' : ''}로켓단 ${total}명 중 <b>${list.length}명 불참</b> · ${avail.length}명 참석 가능</div>
+    <div class="sum">${past ? '지난 날짜 · ' : ''}로켓단 ${total}명 중 <b>${list.length}명 불참</b> · ${avail.length}명 참석 가능${pending.length ? ` · ${pending.length}명 미확인` : ''}</div>
     ${meetHtml}${mine}
     <div class="mt-cols">
       <div class="no"><h4>❌ 불참 ${list.length}</h4>${list.length ? `<ul>${list.map(li).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요 🎉</div>'}</div>
       <div><h4>✅ 참석 가능 ${avail.length}</h4>${avail.length ? `<ul>${avail.map(p => `<li>${esc(rkName(p))}</li>`).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요</div>'}</div>
+      ${pending.length ? `<div class="pend"><h4>❔ 미확인 ${pending.length}</h4><ul>${pending.map(p => `<li>${esc(rkName(p))}</li>`).join('')}</ul></div>` : ''}
     </div>
     ${admin}
   </section>`;
@@ -2101,6 +2154,20 @@ const ACTIONS = {
     toast('메모를 저장했어요.');
     await meetRefresh();
   },
+  async 'meet-check'(d){
+    const on = d.on === '1';
+    await S.api.setMeetingCheck(on);
+    toast(on ? '일정 확인 완료! 불참으로 체크하지 않은 날은 참석 가능으로 표시돼요.' : '일정 확인을 취소했어요.');
+    await meetRefresh();
+  },
+  async 'meet-remind'(d){
+    if (!await ask('미확인자 알림', `아직 일정 확인을 안 한 ${d.n}명에게 "회의 일정을 확인해 주세요" DM을 보낼까요?`, 'DM 보내기')) return;
+    const r = await S.api.meeting({ action:'remind' });
+    const failed = r.dm?.failed || [];
+    toast(failed.length
+      ? `${r.dm.sent}명에게 보냈고, ${failed.join(', ')} 님에게는 보내지 못했어요. (디스코드 서버 미가입 또는 DM 차단)`
+      : `미확인자 ${r.dm?.sent ?? 0}명에게 DM을 보냈어요.`, failed.length ? 'warn' : '');
+  },
   async 'meet-attend'(d){ await S.api.removeAbsence(d.day); toast('불참을 취소했어요.'); await meetRefresh(); },
   async 'meet-create'(d){
     const time = $('#meet-time')?.value || '', note = ($('#meet-mnote')?.value || '').trim();
@@ -2110,7 +2177,7 @@ const ACTIONS = {
     const failed = r.dm?.failed || [];
     toast(failed.length
       ? `회의를 확정했어요. ${r.dm.sent}명에게 DM을 보냈고, ${failed.join(', ')} 님에게는 보내지 못했어요. (디스코드 서버 미가입 또는 DM 차단)`
-      : `회의를 확정하고 로켓단 ${r.dm?.sent ?? 0}명에게 DM을 보냈어요.`, failed.length ? 'warn' : '');
+      : `회의를 확정하고 로켓단 ${r.dm?.sent ?? 0}명에게 DM을 보냈어요.${r.reset ? ' 모두의 일정 확인은 초기화됐어요.' : ''}`, failed.length ? 'warn' : '');
     await meetRefresh();
   },
   async 'meet-cancel'(d){

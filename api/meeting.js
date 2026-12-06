@@ -1,6 +1,7 @@
 // POST /api/meeting  (관리자만)
 //   { action: 'create', day: 'YYYY-MM-DD', time: 'HH:MM', note }  → 회의 확정 + 로켓단 전원에게 DM
 //   { action: 'cancel', id }                                       → 회의 취소 + 로켓단 전원에게 DM
+//   { action: 'remind' }                                           → 일정 확인을 안 한 단원에게만 DM
 // 시간은 한국 시간(KST) 기준
 import { db, getUser, getAccess, httpError, sendDM, clip, siteUrl, RED, rocketName } from './_lib.js';
 
@@ -37,7 +38,7 @@ export default async function handler(req, res) {
     const user = await getUser(req);
     if (!user) throw httpError(401, '로그인이 필요합니다');
     const me = await getAccess(user.id);
-    if (!me.profile || me.profile.banned || !me.admin) throw httpError(403, '회의 확정은 관리자만 할 수 있어요.');
+    if (!me.profile || me.profile.banned || !me.admin) throw httpError(403, '회의 확정 · 알림은 관리자만 할 수 있어요.');
 
     const { action } = req.body || {};
 
@@ -59,12 +60,22 @@ export default async function handler(req, res) {
         db(`meeting_absences?day=eq.${day}&select=user_id,note`),
       ]);
       const absent = new Map((absences || []).map((a) => [a.user_id, a.note]));
+
+      // 회의가 정해졌으니 "내 일정 확인 완료"는 모두 초기화 (불참 체크는 그대로)
+      let reset = true;
+      try {
+        await db('meeting_checks?user_id=not.is.null', { method: 'DELETE', returnRows: false });
+      } catch (e) {
+        reset = false;
+        console.error('일정 확인 초기화 실패 (007 업데이트 전이면 정상)', e.message);
+      }
       const absentNames = people.filter((p) => absent.has(p.id)).map(nameOf);
       const t = unix(startsAt);
 
       const dm = await dmAll(people, (p) => ({
         content: `📌 **로켓단 회의가 잡혔어요!** <t:${t}:F> (<t:${t}:R>)`
-          + (absent.has(p.id) ? '\n⚠️ 이날 **불참**으로 표시해 두셨어요. 참석할 수 있게 되면 사이트에서 불참을 취소해 주세요.' : ''),
+          + (absent.has(p.id) ? '\n⚠️ 이날 **불참**으로 표시해 두셨어요. 참석할 수 있게 되면 사이트에서 불참을 취소해 주세요.' : '')
+          + (reset ? '\n🗓️ 다음 회의를 위해 일정 확인이 초기화됐어요. 못 오는 날을 체크하고 **내 일정 확인 완료**를 다시 눌러 주세요.' : ''),
         embeds: [{
           title: '📌 로켓단 회의',
           color: RED,
@@ -82,7 +93,7 @@ export default async function handler(req, res) {
         }],
         components: linkRow(),
       }));
-      return res.status(200).json({ ok: true, meeting, dm, members: people.length });
+      return res.status(200).json({ ok: true, meeting, dm, members: people.length, reset });
     }
 
     if (action === 'cancel') {
@@ -102,6 +113,23 @@ export default async function handler(req, res) {
         }))
         : { sent: 0, failed: [] };
       return res.status(200).json({ ok: true, meeting, dm, day: kstDay(meeting.starts_at) });
+    }
+
+    if (action === 'remind') {
+      let checks;
+      try {
+        checks = await db('meeting_checks?select=user_id');
+      } catch {
+        throw httpError(503, '일정 확인 DB가 아직 없어요. Supabase에서 007 업데이트를 실행해 주세요.');
+      }
+      const done = new Set((checks || []).map((c) => c.user_id));
+      const people = (await roster()).filter((p) => !done.has(p.id));
+      if (!people.length) throw httpError(409, '모든 단원이 일정 확인을 마쳤어요.');
+      const dm = await dmAll(people, () => ({
+        content: '🗓️ **로켓단 회의 일정을 확인해 주세요!**\n못 오는 날을 체크하고, 다 했으면 **내 일정 확인 완료**를 눌러 주세요. 못 오는 날이 없어도 확인 버튼은 꼭 눌러 주세요.',
+        components: linkRow(),
+      }));
+      return res.status(200).json({ ok: true, dm, count: people.length });
     }
 
     throw httpError(400, '알 수 없는 요청이에요.');
