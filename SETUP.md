@@ -39,6 +39,7 @@ GitHub 저장소 최상위에 그대로 올리면 됩니다. Vercel 프로젝트
 | `supabase/migrations/003_admin_only_events.sql` | PVP 대회 · 경매 글은 관리자만 작성, 회원 삭제(글은 '탈퇴한 회원'으로 유지) · 차단 | 위와 같음 |
 | `supabase/migrations/004_request_decisions.sql` | 포켓몬 의뢰: 의뢰자의 거래 수락 / 거절 상태, 거절된 수락은 판매자가 지울 수 없음 | 위와 같음 |
 | `supabase/migrations/005_meetings.sql` | 로켓단 회의 일정: 불참 날짜 + 메모, 확정된 회의, 로켓단 명단 | 위와 같음 |
+| `supabase/migrations/006_rocket_alias.sql` | 로켓단 표시 닉네임 (관리자가 정함, 로켓단 탭에서만 보임) | 위와 같음 (005를 먼저 실행) |
 
 처음 설치하는 경우에는 아래 1단계의 `schema.sql`에 위 내용이 이미 들어 있으니 따로 실행하지 않아도 됩니다.
 

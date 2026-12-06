@@ -307,6 +307,9 @@ textarea.input{min-height:90px;resize:vertical}
 .mrow .mc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .mrow .mc code{font-family:var(--mono);font-size:13px}
 .mrow .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.mrow .alias{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px dashed var(--line)}
+.mrow .alias label{font-size:12.5px;color:var(--muted)}
+.mrow .alias .input{flex:0 1 220px;min-width:0;height:32px;padding:0 10px;font-size:14px}
 .mrow select{height:30px;padding:0 8px;border-radius:7px;background:var(--bg2);border:1px solid var(--line2)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
 .panel h3{margin:0 0 6px;font-size:16px}
@@ -540,6 +543,9 @@ function avatar(p){
   return `<span class="av">${esc(ch)}</span>`;
 }
 const nameOf = (p) => p ? (p.mc_name || p.discord_name || '이름 없음') : '탈퇴한 회원';
+// 로켓단 탭 전용: 관리자가 정한 표시 닉네임이 있으면 그것만, 없으면 마크 닉네임
+const rkP = (p) => p && p.rocket_alias ? { ...p, mc_name:p.rocket_alias } : p;
+const rkName = (p) => nameOf(rkP(p));
 function toast(msg, kind=''){
   const el = document.createElement('div');
   el.className = `toast ${kind}`; el.textContent = msg;
@@ -887,6 +893,7 @@ function makeSupaApi(){
     const m = e.message || '';
     if (/row-level security|permission denied/i.test(m)) return '권한이 없어요.';
     if (/duplicate key/i.test(m)) return '이미 처리된 요청이에요.';
+    if (/set_rocket_alias/i.test(m) && /schema cache|could not find/i.test(m)) return '표시 닉네임 DB가 아직 없어요. Supabase에서 006 업데이트를 실행해 주세요.';
     if (/meeting_absences|meetings|rocket_roster/i.test(m) && /schema cache|does not exist|could not find/i.test(m)) return '회의 일정 DB가 아직 없어요. 관리자가 Supabase에서 005 업데이트를 실행해야 해요.';
     if (/profiles_verified_mc_name/i.test(m)) return '이미 다른 사람이 인증받은 닉네임이에요.';
     if (/mc_name_check/i.test(m)) return '닉네임은 영문, 숫자, _ 만 쓸 수 있어요 (최대 16자).';
@@ -943,7 +950,7 @@ function makeSupaApi(){
     decideEntry(id, decision){ return call('/api/entry-decide', { id, decision }); },
     listListings(kind){
       return run(sb.from('rocket_listings')
-        .select(`*, ${AUTH}, rocket_reservations(id,status,requester_id)`)
+        .select(`*, author:profiles(*), rocket_reservations(id,status,requester_id)`)
         .eq('kind', kind).order('created_at', { ascending:false }).limit(100));
     },
     createListing(d){ return run(sb.from('rocket_listings').insert(d).select().single()); },
@@ -952,16 +959,16 @@ function makeSupaApi(){
     createReservation(listing_id, message){ return run(sb.from('rocket_reservations').insert({ listing_id, message }).select().single()); },
     listReservations(){
       return run(sb.from('rocket_reservations')
-        .select('*, listing:rocket_listings(id,kind,pokemon,details,author_id,author:profiles(id,mc_name,discord_name,discord_avatar)), requester:profiles(id,mc_name,discord_name,discord_avatar)')
+        .select('*, listing:rocket_listings(id,kind,pokemon,details,author_id,author:profiles(*)), requester:profiles(*)')
         .order('created_at', { ascending:false }).limit(100));
     },
     setReservationStatus(id, status){ return run(sb.from('rocket_reservations').update({ status }).eq('id', id)); },
     async meetingData(from, to){
       const fromIso = new Date(`${from}T00:00:00+09:00`).toISOString(), toIso = new Date(`${to}T23:59:59+09:00`).toISOString();
       const [roster, absences, meetings, next] = await Promise.all([
-        run(sb.rpc('rocket_roster').select('id,mc_name,discord_name,discord_avatar')),
+        run(sb.rpc('rocket_roster').select('*')),
         run(sb.from('meeting_absences').select('user_id,day,note').gte('day', from).lte('day', to)),
-        run(sb.from('meetings').select('*, creator:profiles(id,mc_name,discord_name)').eq('status', 'set').gte('starts_at', fromIso).lte('starts_at', toIso).order('starts_at')),
+        run(sb.from('meetings').select('*, creator:profiles(*)').eq('status', 'set').gte('starts_at', fromIso).lte('starts_at', toIso).order('starts_at')),
         run(sb.from('meetings').select('*').eq('status', 'set').gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)),
       ]);
       return { roster, absences, meetings, next: next[0] || null };
@@ -974,6 +981,7 @@ function makeSupaApi(){
     listProfiles(){ return run(sb.from('profiles').select('*').order('created_at', { ascending:true })); },
     async fixedAdmins(){ return (await run(sb.from('fixed_admins').select('mc_name'))).map(r => r.mc_name); },
     updateProfile(id, patch){ return run(sb.from('profiles').update(patch).eq('id', id)); },
+    setRocketAlias(id, alias){ return run(sb.rpc('set_rocket_alias', { target:id, alias })); },
     deleteMember(id, ban, reason){ return call('/api/admin-member', { action:'delete', id, ban, reason }); },
     unban(discord_id){ return call('/api/admin-member', { action:'unban', discord_id }); },
     listBanned(){ return run(sb.from('banned_users').select('*').order('created_at', { ascending:false })); },
@@ -995,12 +1003,12 @@ function makeDemoApi(){
     banned:[{ discord_id:'900000000000000001', name:'Scam_Trader', reason:'거래 사기', created_at:new Date(Date.now() - 3*86400e3).toISOString() }],
     profiles:[
       { id:'u1', discord_id:'1', discord_name:'보스', mc_name:'RKT_Boss', mc_verified:true, mc_verified_via:'admin', role:'member', created_at:t(900) },
-      { id:'u2', discord_id:'2', discord_name:'흑장미', mc_name:'BlackTulip', mc_verified:true, mc_verified_via:'microsoft', role:'rocket', created_at:t(700) },
+      { id:'u2', discord_id:'2', discord_name:'흑장미', mc_name:'BlackTulip', mc_verified:true, mc_verified_via:'microsoft', role:'rocket', rocket_alias:'검은 튤립', created_at:t(700) },
       { id:'u3', discord_id:'3', discord_name:'올빼미', mc_name:'NightOwl_7', mc_verified:true, mc_verified_via:'admin', role:'rocket', created_at:t(500) },
       { id:'u4', discord_id:'4', discord_name:'초보트레이너', mc_name:'Pallet_Kid', mc_verified:true, mc_verified_via:'admin', role:'member', created_at:t(300) },
       { id:'u5', discord_id:'5', discord_name:'미나', mc_name:null, mc_verified:false, role:'member', created_at:t(4) },
       { id:'u6', discord_id:'6', discord_name:'지우개', mc_name:'Eraser_99', mc_verified:false, role:'member', created_at:t(2) },
-      { id:'u7', discord_id:'7', discord_name:'그림자', mc_name:'Shadow_Lee', mc_verified:true, mc_verified_via:'microsoft', role:'rocket', created_at:t(600) },
+      { id:'u7', discord_id:'7', discord_name:'그림자', mc_name:'Shadow_Lee', mc_verified:true, mc_verified_via:'microsoft', role:'rocket', rocket_alias:'요원 7', created_at:t(600) },
       { id:'u8', discord_id:'8', discord_name:'네온쥐', mc_name:'Neon_Rat', mc_verified:true, mc_verified_via:'admin', role:'rocket', created_at:t(400) },
     ],
     posts:[
@@ -1047,7 +1055,7 @@ function makeDemoApi(){
   const joined = new Set();
   const meId = () => ({ new:'u5', member:'u4', rocket:'u2', admin:'u1' })[role];
   const prof = (id) => D.profiles.find(p => p.id === id);
-  const pub = (p) => p ? { id:p.id, mc_name:p.mc_name, discord_name:p.discord_name, discord_avatar:null } : null;
+  const pub = (p) => p ? { id:p.id, mc_name:p.mc_name, discord_name:p.discord_name, discord_avatar:null, role:p.role, rocket_alias:p.rocket_alias || null } : null;
   const isFixed = (p) => !!p && p.mc_verified && D.fixed.some(f => f.toLowerCase() === String(p.mc_name).toLowerCase());
   const access = (p) => {
     if (p.banned) return { fixed:false, admin:false, rocket:false, verified:false, banned:true };
@@ -1164,7 +1172,18 @@ function makeDemoApi(){
     async setMcName(id, name){ const p = prof(id); p.mc_name = name; p.mc_verified = false; p.mc_verified_via = null; },
     async listProfiles(){ await pause(); return D.profiles.map(p => ({ ...p })); },
     async fixedAdmins(){ return D.fixed.slice(); },
-    async updateProfile(id, patch){ const p = prof(id); Object.assign(p, patch); if ('mc_verified' in patch) p.mc_verified_via = patch.mc_verified ? 'admin' : null; },
+    async updateProfile(id, patch){ const p = prof(id); Object.assign(p, patch); if ('mc_verified' in patch) p.mc_verified_via = patch.mc_verified ? 'admin' : null;
+      if (p.role === 'member' && !isFixed(p)) p.rocket_alias = null; },
+    async setRocketAlias(id, alias){
+      await pause();
+      if (!access(prof(meId())).admin) throw new Error('표시 닉네임은 관리자만 바꿀 수 있어요.');
+      const p = prof(id), v = String(alias || '').trim() || null;
+      if (!p) throw new Error('회원을 찾을 수 없어요.');
+      if (v && v.length > 16) throw new Error('표시 닉네임은 16자까지 쓸 수 있어요.');
+      if (v && !access(p).rocket) throw new Error('로켓단 · 관리자에게만 표시 닉네임을 줄 수 있어요.');
+      if (v && D.profiles.some(o => o.id !== id && (o.rocket_alias || '').toLowerCase() === v.toLowerCase())) throw new Error('이미 다른 단원이 쓰는 표시 닉네임이에요.');
+      p.rocket_alias = v;
+    },
     async deleteMember(id, ban, reason){
       await pause();
       const me = prof(meId()), t = prof(id);
@@ -1665,7 +1684,7 @@ async function viewMeet(head, seg){
   try { data = await S.api.meetingData(from, to); }
   catch (e) { return `${head}<div class="toolbar">${seg}</div><div class="empty">${esc(e.message)}</div>`; }
 
-  const roster = data.roster || [];
+  const roster = (data.roster || []).slice().sort((a, b) => rkName(a).localeCompare(rkName(b), 'ko'));
   const total = roster.length;
   const member = new Map(roster.map(p => [p.id, p]));
   const byDay = {};
@@ -1748,7 +1767,7 @@ function meetDetail(day, { list, mts, roster, total, today }){
   const meetHtml = mts.map(mt => `<div class="mt-meet">
       <div><div class="t">📌 ${kstTimeOf(mt.starts_at)} 회의 확정</div>
         ${mt.note ? `<div class="n">${esc(mt.note)}</div>` : ''}
-        <div class="muted" style="font-size:12px;margin-top:4px">확정: ${esc(nameOf(mt.creator))}</div></div>
+        <div class="muted" style="font-size:12px;margin-top:4px">확정: ${esc(rkName(mt.creator))}</div></div>
       ${a.admin && !past ? `<button class="btn sm danger" data-act="meet-cancel" data-id="${mt.id}">회의 취소</button>` : ''}
     </div>`).join('');
   const mine = past ? '' : `<div class="mt-mine">
@@ -1768,14 +1787,14 @@ function meetDetail(day, { list, mts, roster, total, today }){
       <textarea class="input" id="meet-mnote" maxlength="300" placeholder="메모 (선택) 예: 마을 회관 2층 · 안건: 다음 달 대회 준비"></textarea>
       <div class="row"><button class="btn red" data-act="meet-create" data-day="${day}">회의 확정하고 알림 보내기</button></div>
     </details>` : '';
-  const li = (x) => `<li><b>${esc(nameOf(x.user))}</b>${x.note ? ` <span>— ${esc(x.note)}</span>` : ''}</li>`;
+  const li = (x) => `<li><b>${esc(rkName(x.user))}</b>${x.note ? ` <span>— ${esc(x.note)}</span>` : ''}</li>`;
   return `<section class="panel mt-detail" id="meet-detail">
     <h3>${dayLabel(day)}</h3>
     <div class="sum">${past ? '지난 날짜 · ' : ''}로켓단 ${total}명 중 <b>${list.length}명 불참</b> · ${avail.length}명 참석 가능</div>
     ${meetHtml}${mine}
     <div class="mt-cols">
       <div class="no"><h4>❌ 불참 ${list.length}</h4>${list.length ? `<ul>${list.map(li).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요 🎉</div>'}</div>
-      <div><h4>✅ 참석 가능 ${avail.length}</h4>${avail.length ? `<ul>${avail.map(p => `<li>${esc(nameOf(p))}</li>`).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요</div>'}</div>
+      <div><h4>✅ 참석 가능 ${avail.length}</h4>${avail.length ? `<ul>${avail.map(p => `<li>${esc(rkName(p))}</li>`).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요</div>'}</div>
     </div>
     ${admin}
   </section>`;
@@ -1796,13 +1815,13 @@ function listingCard(l){
     ? `<button class="btn sm ghost" data-act="listing-status" data-id="${l.id}" data-status="${open ? 'done' : 'open'}">${open ? '거래 완료' : '다시 열기'}</button>
        <button class="btn sm danger" data-act="del-listing" data-id="${l.id}">삭제</button>` : '';
   return `
-  <article class="card ${open ? '' : 'closed'}" data-pokemon="${esc(l.pokemon)}" data-owner="${esc(nameOf(l.author))}" data-kind="${l.kind}">
+  <article class="card ${open ? '' : 'closed'}" data-pokemon="${esc(l.pokemon)}" data-owner="${esc(rkName(l.author))}" data-kind="${l.kind}">
     <div class="tag"><span class="fid">${l.kind === 'have' ? 'HAVE' : 'NEED'} #${pad(l.id)}</span>
       <span class="chip ${open ? 'open' : ''}">${open ? (l.kind === 'have' ? '드려요' : '구해요') : '완료'}</span></div>
     <h3>${l.meta?.pk ? `${l.meta.pk.shiny ? '<span class="shiny">✨</span> ' : ''}${esc(l.meta.pk.name)}` : esc(l.pokemon)}</h3>
     ${l.meta?.pk ? pkView(l.meta.pk) : ''}
     ${l.details ? `<p class="body">${esc(l.details)}</p>` : ''}
-    <div class="by">${avatar(l.author)}<strong>${esc(nameOf(l.author))}</strong><span class="mono">· ${ago(l.created_at)}</span>
+    <div class="by">${avatar(rkP(l.author))}<strong>${esc(rkName(l.author))}</strong><span class="mono">· ${ago(l.created_at)}</span>
       ${mine && pending ? `<span class="chip red" style="margin-left:auto">예약 ${pending}건</span>` : ''}</div>
     ${(act || manage) ? `<div class="actions">${act}${manage}</div>` : ''}
   </article>`;
@@ -1823,8 +1842,8 @@ function resRow(r){
     ? `<button class="btn sm" data-act="res-status" data-id="${r.id}" data-status="done">완료</button>
        <button class="btn sm danger" data-act="res-status" data-id="${r.id}" data-status="cancelled">취소</button>` : '';
   const people = involved
-    ? `상대: <b>${esc(nameOf(other))}</b>`
-    : `<b>${esc(nameOf(ownerGives ? l.author : r.requester))}</b> → <b>${esc(nameOf(ownerGives ? r.requester : l.author))}</b>`;
+    ? `상대: <b>${esc(rkName(other))}</b>`
+    : `<b>${esc(rkName(ownerGives ? l.author : r.requester))}</b> → <b>${esc(rkName(ownerGives ? r.requester : l.author))}</b>`;
   return `<div class="panel res">
     ${dir}
     <div style="min-width:0">
@@ -1862,10 +1881,17 @@ async function viewAdmin(){
       : `<button class="btn sm red" data-act="verify" data-id="${p.id}" data-v="1">인증</button>`;
     const canDel = !fx && p.id !== S.me.id && (p.role !== 'admin' || iAmFixed);
     const delBtn = canDel ? `<button class="btn sm danger" data-act="member-del" data-id="${p.id}" data-name="${esc(p.mc_name || p.discord_name || '')}">삭제</button>` : '';
+    const inRocket = !p.banned && (fx || p.role === 'rocket' || p.role === 'admin');
+    const aliasRow = inRocket ? `<div class="alias">
+        <label for="alias-${p.id}">로켓단 표시 닉네임</label>
+        <input class="input" id="alias-${p.id}" maxlength="16" placeholder="비워 두면 마크 닉네임" value="${esc(p.rocket_alias || '')}">
+        <button class="btn sm" data-act="alias-save" data-id="${p.id}">저장</button>
+      </div>` : '';
     return `<div class="mrow">
       <div class="id">${avatar(p)}<div><b>${esc(p.discord_name || '(이름 없음)')} ${p.banned ? '<span class="chip red">이용 정지</span>' : roleBadge(p, fx)}</b><small>가입 ${ago(p.created_at)}</small></div></div>
       <div class="mc"><code>${esc(p.mc_name || '—')}</code>${status}</div>
       <div class="ctl">${p.banned ? '' : verifyBtn + roleSel}${delBtn}</div>
+      ${aliasRow}
     </div>`;
   };
 
@@ -2027,6 +2053,12 @@ const ACTIONS = {
   'close-modal'(){ closeModal(); },
   'demo-role'(d){ S.api.setRole(d.role); refresh(); },
   'exit-demo'(){ location.href = location.pathname; },
+  async 'alias-save'(d){
+    const v = (document.getElementById(`alias-${d.id}`)?.value || '').trim();
+    await S.api.setRocketAlias(d.id, v);
+    toast(v ? `로켓단 탭에서 '${v}'(으)로 보여요.` : '표시 닉네임을 지웠어요. 마크 닉네임으로 보여요.');
+    renderView();
+  },
   'rocket-tab'(d){
     S.rocketTab = d.tab;
     if (location.hash === '#rocket/meet' && d.tab !== 'meet') history.replaceState(null, '', '#rocket');
