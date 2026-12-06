@@ -235,6 +235,65 @@ details.ent[open] summary::before{content:"▾ "}
 .seg button{border:0;background:transparent;padding:7px 14px;border-radius:7px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
 .seg button.on{background:var(--red);color:#fff}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:16px}
+/* 로켓단 회의 일정 */
+.mt-next{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;border:1px solid rgba(242,193,78,.4);background:var(--goldbg);border-radius:12px}
+.mt-next b{color:var(--gold)}
+.mt-best{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.mt-best button{border:1px solid rgba(62,207,142,.35);background:var(--okbg);color:var(--ok);border-radius:99px;padding:4px 10px;font:600 12.5px/1.2 inherit;cursor:pointer}
+.mt-cal{padding:14px}
+.mt-cal .mt-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mt-cal .mt-month{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mt-cal .mt-month h2{margin:0;font:400 22px/1 var(--display);min-width:118px;text-align:center}
+.mt-hint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+.mt-hint.on{color:var(--red2)}
+.mt-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mt-wd{text-align:center;font:700 11px/1 var(--mono);color:var(--muted);padding:4px 0 6px}
+.mt-wd.sun{color:#ff7a7f}.mt-wd.sat{color:#7fb2ff}
+.mt-cell{position:relative;min-height:72px;border:1px solid var(--line);border-radius:8px;padding:6px;text-align:left;cursor:pointer;color:var(--text);font:inherit;
+  background:linear-gradient(rgba(224,40,47,calc(var(--heat,0) * .55)),rgba(224,40,47,calc(var(--heat,0) * .55))),var(--panel2);display:flex;flex-direction:column;gap:3px;min-width:0}
+.mt-cell:hover{border-color:var(--line2)}
+.mt-cell .d{font:700 13px/1 var(--mono)}
+.mt-cell.sun .d{color:#ff7a7f}.mt-cell.sat .d{color:#7fb2ff}
+.mt-cell .cnt{font:700 11.5px/1.2 var(--mono);color:#fff}
+.mt-cell .okdot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.mt-cell .pin{font:700 11px/1.2 var(--mono);color:var(--gold);white-space:nowrap}
+.mt-cell .me{position:absolute;top:5px;right:5px;font:700 10px/1 var(--mono);color:#fff;background:var(--red);border-radius:4px;padding:2px 4px}
+.mt-cell.mine{border:2px solid var(--red2);padding:5px}
+.mt-cell.sel{outline:2px solid var(--text);outline-offset:1px}
+.mt-cell.today .d::after{content:' 오늘';font:600 10px/1 'Pretendard Variable',sans-serif;color:var(--gold)}
+.mt-cell.past{opacity:.38}
+.mt-cell.blank{visibility:hidden}
+.mt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.mt-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;box-sizing:border-box}
+.mt-detail{margin-top:14px;scroll-margin-top:150px}
+.mt-detail h3{margin:0 0 4px;font:400 22px/1.2 var(--display)}
+.mt-detail .sum{color:var(--muted);font-size:14px}
+.mt-detail .sum b{color:var(--red2)}
+.mt-meet{margin:12px 0;padding:12px 14px;border:1px solid rgba(242,193,78,.4);background:var(--goldbg);border-radius:10px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.mt-meet .t{font-weight:700;color:var(--gold)}
+.mt-meet .n{white-space:pre-wrap;font-size:14px;margin-top:2px}
+.mt-mine{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0;padding:12px;border:1px dashed var(--line2);border-radius:10px}
+.mt-mine .input{flex:1 1 220px;min-width:0}
+.mt-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.mt-cols h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.mt-cols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.mt-cols li{font-size:14px;overflow-wrap:anywhere}
+.mt-cols li span{color:var(--muted);font-size:13px}
+.mt-cols .no b{color:var(--red2)}
+.mt-admin{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.mt-admin summary{cursor:pointer;font-weight:700;color:var(--gold)}
+.mt-admin .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.mt-admin textarea{width:100%;min-height:64px;margin-top:8px}
+@media (max-width:600px){
+  .mt-cal{padding:10px}
+  .mt-grid{gap:3px}
+  .mt-cell{min-height:56px;padding:4px;border-radius:6px}.mt-cell.mine{padding:3px}
+  .mt-cell .cnt{font-size:10.5px}.mt-cell .pin .tm{display:none}
+  .mt-cell .me{top:3px;right:3px;font-size:9px;padding:1px 3px}
+  .mt-cell.today .d::after{content:''}
+  .mt-cell.today .d{color:var(--gold)}
+  .mt-cols{grid-template-columns:1fr}
+}
 .input,select.input,textarea.input{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;outline:none}
 .input:focus{border-color:var(--red)}
 textarea.input{min-height:90px;resize:vertical}
@@ -828,6 +887,7 @@ function makeSupaApi(){
     const m = e.message || '';
     if (/row-level security|permission denied/i.test(m)) return '권한이 없어요.';
     if (/duplicate key/i.test(m)) return '이미 처리된 요청이에요.';
+    if (/meeting_absences|meetings|rocket_roster/i.test(m) && /schema cache|does not exist|could not find/i.test(m)) return '회의 일정 DB가 아직 없어요. 관리자가 Supabase에서 005 업데이트를 실행해야 해요.';
     if (/profiles_verified_mc_name/i.test(m)) return '이미 다른 사람이 인증받은 닉네임이에요.';
     if (/mc_name_check/i.test(m)) return '닉네임은 영문, 숫자, _ 만 쓸 수 있어요 (최대 16자).';
     return m;
@@ -896,6 +956,20 @@ function makeSupaApi(){
         .order('created_at', { ascending:false }).limit(100));
     },
     setReservationStatus(id, status){ return run(sb.from('rocket_reservations').update({ status }).eq('id', id)); },
+    async meetingData(from, to){
+      const fromIso = new Date(`${from}T00:00:00+09:00`).toISOString(), toIso = new Date(`${to}T23:59:59+09:00`).toISOString();
+      const [roster, absences, meetings, next] = await Promise.all([
+        run(sb.rpc('rocket_roster').select('id,mc_name,discord_name,discord_avatar')),
+        run(sb.from('meeting_absences').select('user_id,day,note').gte('day', from).lte('day', to)),
+        run(sb.from('meetings').select('*, creator:profiles(id,mc_name,discord_name)').eq('status', 'set').gte('starts_at', fromIso).lte('starts_at', toIso).order('starts_at')),
+        run(sb.from('meetings').select('*').eq('status', 'set').gte('starts_at', new Date().toISOString()).order('starts_at').limit(1)),
+      ]);
+      return { roster, absences, meetings, next: next[0] || null };
+    },
+    addAbsence(day, note){ return run(sb.from('meeting_absences').insert({ day, note })); },
+    setAbsenceNote(day, note){ return run(sb.from('meeting_absences').update({ note }).eq('day', day).eq('user_id', S.me.id)); },
+    removeAbsence(day){ return run(sb.from('meeting_absences').delete().eq('day', day).eq('user_id', S.me.id)); },
+    meeting(body){ return call('/api/meeting', body); },
     async setMcName(id, mc_name){ return run(sb.from('profiles').update({ mc_name }).eq('id', id)); },
     listProfiles(){ return run(sb.from('profiles').select('*').order('created_at', { ascending:true })); },
     async fixedAdmins(){ return (await run(sb.from('fixed_admins').select('mc_name'))).map(r => r.mc_name); },
@@ -915,6 +989,7 @@ function makeSupaApi(){
 function makeDemoApi(){
   const H = 3600e3, now = Date.now(), t = (h) => new Date(now - h*H).toISOString(), after = (h) => new Date(now + h*H).toISOString();
   const demoPk = (id, name, shiny, ability, nature, ivs) => ({ id, name, shiny, icon:spriteUrl(id, shiny), ability, nature, ivs });
+  const dPlus = (n) => new Date(now + 9*H + n*24*H).toISOString().slice(0, 10);
   const D = {
     fixed:['RKT_Boss'],
     banned:[{ discord_id:'900000000000000001', name:'Scam_Trader', reason:'거래 사기', created_at:new Date(Date.now() - 3*86400e3).toISOString() }],
@@ -925,6 +1000,8 @@ function makeDemoApi(){
       { id:'u4', discord_id:'4', discord_name:'초보트레이너', mc_name:'Pallet_Kid', mc_verified:true, mc_verified_via:'admin', role:'member', created_at:t(300) },
       { id:'u5', discord_id:'5', discord_name:'미나', mc_name:null, mc_verified:false, role:'member', created_at:t(4) },
       { id:'u6', discord_id:'6', discord_name:'지우개', mc_name:'Eraser_99', mc_verified:false, role:'member', created_at:t(2) },
+      { id:'u7', discord_id:'7', discord_name:'그림자', mc_name:'Shadow_Lee', mc_verified:true, mc_verified_via:'microsoft', role:'rocket', created_at:t(600) },
+      { id:'u8', discord_id:'8', discord_name:'네온쥐', mc_name:'Neon_Rat', mc_verified:true, mc_verified_via:'admin', role:'rocket', created_at:t(400) },
     ],
     posts:[
       { id:1, board:'notice', title:'Team Rocket UnderWorld 사이트 오픈!', body:'포켓몬 의뢰, PVP 대회, 경매는 여기서 확인하세요.\n로켓단 전용 거래소는 단원만 볼 수 있어요.', meta:{ pinned:true }, status:'open', author_id:'u1', created_at:t(30) },
@@ -956,6 +1033,14 @@ function makeDemoApi(){
     ],
     reservations:[
       { id:1, listing_id:2, requester_id:'u3', message:'오늘 밤 10시에 접속해요!', status:'pending', created_at:t(1) },
+    ],
+    absences:[
+      { user_id:'u2', day:dPlus(2), note:'21시 이후 가능' }, { user_id:'u3', day:dPlus(2), note:'' }, { user_id:'u7', day:dPlus(2), note:'출장' },
+      { user_id:'u3', day:dPlus(4), note:'늦게 참석' }, { user_id:'u8', day:dPlus(9), note:'' },
+      { user_id:'u2', day:dPlus(11), note:'가족 여행' }, { user_id:'u7', day:dPlus(11), note:'' }, { user_id:'u8', day:dPlus(11), note:'시험' }, { user_id:'u1', day:dPlus(11), note:'' },
+    ],
+    meetings:[
+      { id:1, starts_at:new Date(`${dPlus(6)}T21:00:00+09:00`).toISOString(), note:'마을 회관 2층 · 다음 달 대회 준비', status:'set', created_by:'u1', created_at:t(5) },
     ],
   };
   let role = 'new', loggedIn = false, seq = 100, pendingJoin = false;
@@ -1042,6 +1127,40 @@ function makeDemoApi(){
       });
     },
     async setReservationStatus(id, s){ byId(D.reservations, id).status = s; },
+    async meetingData(from, to){
+      await pause();
+      const roster = D.profiles.filter(p => access(p).rocket).map(pub).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+      const absences = D.absences.filter(a => a.day >= from && a.day <= to).map(a => ({ ...a }));
+      const live = D.meetings.filter(mt => mt.status === 'set');
+      const meetings = live.filter(mt => { const d = kstDayOf(mt.starts_at); return d >= from && d <= to; })
+        .map(mt => ({ ...mt, creator:pub(prof(mt.created_by)) }));
+      const next = live.filter(mt => new Date(mt.starts_at) > new Date()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0] || null;
+      return { roster, absences, meetings, next };
+    },
+    async addAbsence(day, note){
+      await pause(); const me = meId();
+      if (!access(prof(me)).rocket || day < kstToday()) throw new Error('권한이 없어요.');
+      if (D.absences.some(a => a.user_id === me && a.day === day)) throw new Error('이미 처리된 요청이에요.');
+      D.absences.push({ user_id:me, day, note:String(note || '').slice(0, 40) });
+    },
+    async setAbsenceNote(day, note){ await pause(); const a = D.absences.find(a => a.user_id === meId() && a.day === day); if (a) a.note = String(note || '').slice(0, 40); },
+    async removeAbsence(day){ await pause(); D.absences = D.absences.filter(a => !(a.user_id === meId() && a.day === day)); },
+    async meeting(b){
+      await pause();
+      if (!access(prof(meId())).admin) throw new Error('회의 확정은 관리자만 할 수 있어요.');
+      const members = D.profiles.filter(p => access(p).rocket).length;
+      if (b.action === 'create') {
+        const starts = new Date(`${b.day}T${b.time}:00+09:00`);
+        if (starts <= new Date()) throw new Error('회의 시간은 지금보다 뒤여야 해요.');
+        const mt = { id:++seq, starts_at:starts.toISOString(), note:String(b.note || '').slice(0, 300), status:'set', created_by:meId(), created_at:nowIso() };
+        D.meetings.push(mt);
+        return { ok:true, meeting:mt, dm:{ sent:members, failed:[] }, members };
+      }
+      const mt = byId(D.meetings, b.id);
+      if (!mt || mt.status !== 'set') throw new Error('이미 취소됐거나 없는 회의예요.');
+      mt.status = 'cancelled';
+      return { ok:true, meeting:mt, dm:{ sent:members, failed:[] } };
+    },
     async setMcName(id, name){ const p = prof(id); p.mc_name = name; p.mc_verified = false; p.mc_verified_via = null; },
     async listProfiles(){ await pause(); return D.profiles.map(p => ({ ...p })); },
     async fixedAdmins(){ return D.fixed.slice(); },
@@ -1095,6 +1214,7 @@ function tabList(){
 function currentTab(){
   const h = location.hash.slice(1) || 'home';
   if (/^notice(\/\d+)?$/.test(h) && !acc().banned) return 'notice';
+  if (h === 'rocket/meet' && acc().rocket) return 'rocket';
   return tabList().some(([k]) => k === h) ? h : 'home';
 }
 const noticeId = () => Number((location.hash.match(/^#notice\/(\d+)$/) || [])[1]) || null;
@@ -1490,13 +1610,20 @@ function postCard(p){
 
 /* ---------- 로켓단 ---------- */
 async function viewRocket(){
+  if (location.hash === '#rocket/meet') S.rocketTab = 'meet';
   const sub = S.rocketTab;
   const seg = `<div class="seg">
     <button data-act="rocket-tab" data-tab="have" class="${sub === 'have' ? 'on' : ''}">보유 포켓몬</button>
     <button data-act="rocket-tab" data-tab="need" class="${sub === 'need' ? 'on' : ''}">구해요</button>
-    <button data-act="rocket-tab" data-tab="res" class="${sub === 'res' ? 'on' : ''}">예약 현황</button></div>`;
-  const head = `<div class="head"><div><div class="code">MEMBERS ONLY · 로켓단 전용</div><h1>로켓단 거래소</h1>
+    <button data-act="rocket-tab" data-tab="res" class="${sub === 'res' ? 'on' : ''}">예약 현황</button>
+    <button data-act="rocket-tab" data-tab="meet" class="${sub === 'meet' ? 'on' : ''}">회의 일정</button></div>`;
+  const head = sub === 'meet'
+    ? `<div class="head"><div><div class="code">MEMBERS ONLY · 로켓단 전용</div><h1>로켓단 회의 일정</h1>
+      <p>회의에 못 오는 날을 표시해 두면, 날짜별로 몇 명이 빠지는지와 누가 안 되는지 한눈에 볼 수 있어요.</p></div></div>`
+    : `<div class="head"><div><div class="code">MEMBERS ONLY · 로켓단 전용</div><h1>로켓단 거래소</h1>
     <p>단원끼리 포켓몬을 주고받아요. 예약하면 두 사람의 디스코드 DM으로 바로 전달돼요.</p></div></div>`;
+
+  if (sub === 'meet') return viewMeet(head, seg);
 
   if (sub === 'res') {
     const list = await S.api.listReservations();
@@ -1508,6 +1635,150 @@ async function viewRocket(){
   return `${head}<div class="toolbar">${seg}<button class="btn red" data-act="new-listing" data-kind="${sub}">${addLabel}</button></div>
     ${list.length ? `<div class="grid">${list.map(listingCard).join('')}</div>`
       : `<div class="empty">${sub === 'have' ? '아직 올라온 포켓몬이 없어요.' : '아직 구하는 포켓몬이 없어요.'}</div>`}`;
+}
+
+/* ---------- 로켓단 회의 일정 (불참 날짜 + 메모, 회의 확정) ---------- */
+function kstToday(){ return new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10); }
+function ymd(y, m, d){ return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+function kstDayOf(iso){ return new Date(new Date(iso).getTime() + 9*3600e3).toISOString().slice(0, 10); }
+function kstTimeOf(iso){ return new Date(new Date(iso).getTime() + 9*3600e3).toISOString().slice(11, 16); }
+function weekdayOf(day){ const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); }
+function dayLabel(day){ const [, m, d] = day.split('-').map(Number); return `${m}월 ${d}일 (${WD[weekdayOf(day)]})`; }
+function meetState(){
+  if (!S.meet) S.meet = { month:kstToday().slice(0, 7), day:null, mode:'view' };
+  return S.meet;
+}
+// 회의 화면만 다시 그림 (로딩 화면 없이, 스크롤 유지)
+async function meetRefresh(){
+  if (currentTab() !== 'rocket') return renderView();
+  const y = scrollY;
+  $('#view').innerHTML = await viewRocket();
+  scrollTo(0, y);
+}
+
+async function viewMeet(head, seg){
+  const M = meetState();
+  const [y, m] = M.month.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const from = ymd(y, m, 1), to = ymd(y, m, last), today = kstToday();
+  let data;
+  try { data = await S.api.meetingData(from, to); }
+  catch (e) { return `${head}<div class="toolbar">${seg}</div><div class="empty">${esc(e.message)}</div>`; }
+
+  const roster = data.roster || [];
+  const total = roster.length;
+  const member = new Map(roster.map(p => [p.id, p]));
+  const byDay = {};
+  for (const a of data.absences || []) {
+    if (!member.has(a.user_id)) continue;            // 로켓단에서 빠진 사람은 세지 않음
+    (byDay[a.day] ||= []).push({ user:member.get(a.user_id), note:a.note || '' });
+  }
+  const meetByDay = {};
+  for (const mt of data.meetings || []) (meetByDay[kstDayOf(mt.starts_at)] ||= []).push(mt);
+  if (!M.day || M.day.slice(0, 7) !== M.month) M.day = today.slice(0, 7) === M.month ? today : null;
+
+  // 다음 회의
+  const nx = data.next;
+  const next = nx ? `<div class="mt-next">📌 <span>다음 회의</span> <b>${dayLabel(kstDayOf(nx.starts_at))} ${kstTimeOf(nx.starts_at)}</b>
+      ${nx.note ? `<span class="muted" style="font-size:13px">· ${esc(nx.note.length > 40 ? nx.note.slice(0, 40) + '…' : nx.note)}</span>` : ''}
+      <button class="btn sm ghost" data-act="meet-go" data-day="${kstDayOf(nx.starts_at)}" style="margin-left:auto">보기</button></div>` : '';
+
+  // 이번 달에서 불참이 가장 적은 날 (오늘 이후)
+  const future = [];
+  for (let d = 1; d <= last; d++) { const day = ymd(y, m, d); if (day >= today) future.push(day); }
+  const best = total ? future.map(day => [day, (byDay[day] || []).length]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3) : [];
+  const bestHtml = best.length ? `<div class="mt-best">👍 회의하기 좋은 날 ${best.map(([day, n]) =>
+    `<button data-act="meet-go" data-day="${day}">${dayLabel(day)} · 불참 ${n}명</button>`).join('')}</div>` : '';
+
+  // 달력
+  const marking = M.mode === 'mark';
+  let cells = WD.map((w, i) => `<div class="mt-wd ${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</div>`).join('');
+  for (let i = 0; i < weekdayOf(from); i++) cells += '<div class="mt-cell blank"></div>';
+  for (let d = 1; d <= last; d++) {
+    const day = ymd(y, m, d), wd = weekdayOf(day);
+    const list = byDay[day] || [], n = list.length;
+    const mine = list.some(x => x.user.id === S.me.id);
+    const past = day < today;
+    const heat = total ? Math.min(1, n / total) : 0;
+    cells += `<button type="button" class="mt-cell ${wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''} ${past ? 'past' : ''} ${mine ? 'mine' : ''} ${day === M.day ? 'sel' : ''} ${day === today ? 'today' : ''}"
+      data-act="meet-day" data-day="${day}" style="--heat:${heat.toFixed(3)}" aria-label="${dayLabel(day)} 불참 ${n}명${mine ? ', 나 불참' : ''}">
+      <span class="d">${d}</span>
+      ${(meetByDay[day] || []).map(mt => `<span class="pin">📌<span class="tm"> ${kstTimeOf(mt.starts_at)}</span></span>`).join('')}
+      ${n ? `<span class="cnt">❌ ${n}</span>` : (!past && total ? '<span class="okdot" title="불참 없음"></span>' : '')}
+      ${mine ? '<span class="me">나</span>' : ''}
+    </button>`;
+  }
+  const cal = `<section class="panel mt-cal">
+    <div class="mt-top">
+      <div class="mt-month">
+        <button class="btn sm ghost" data-act="meet-month" data-dir="-1" aria-label="이전 달">◀</button>
+        <h2>${y}년 ${m}월</h2>
+        <button class="btn sm ghost" data-act="meet-month" data-dir="1" aria-label="다음 달">▶</button>
+        ${M.month !== today.slice(0, 7) ? '<button class="btn sm ghost" data-act="meet-month" data-dir="0">이번 달</button>' : ''}
+      </div>
+      <div class="seg">
+        <button data-act="meet-mode" data-mode="view" class="${marking ? '' : 'on'}">👀 보기</button>
+        <button data-act="meet-mode" data-mode="mark" class="${marking ? 'on' : ''}">✏️ 내 불참 체크</button>
+      </div>
+    </div>
+    <p class="mt-hint ${marking ? 'on' : ''}">${marking
+      ? '✏️ 날짜를 누르면 내 불참이 켜지고 꺼져요. 메모는 아래에서 남길 수 있어요.'
+      : '날짜를 누르면 누가 불참인지 볼 수 있어요. 여러 날을 한 번에 표시하려면 ‘내 불참 체크’를 누르세요.'}</p>
+    <div class="mt-grid">${cells}</div>
+    <div class="mt-legend">
+      <span><i style="background:rgba(224,40,47,.55)"></i>진할수록 불참이 많아요</span>
+      <span><i style="background:var(--ok);border-radius:50%"></i>불참 없음</span>
+      <span><i style="border:2px solid var(--red2)"></i>내 불참</span>
+      <span>📌 확정된 회의</span>
+      <span>로켓단 ${total}명</span>
+    </div>
+  </section>`;
+
+  const detail = M.day
+    ? meetDetail(M.day, { list:byDay[M.day] || [], mts:meetByDay[M.day] || [], roster, total, today })
+    : '<div class="empty mt-detail">날짜를 누르면 누가 불참인지 볼 수 있어요.</div>';
+  return `${head}<div class="toolbar">${seg}</div>${next}${bestHtml}${cal}${detail}`;
+}
+
+function meetDetail(day, { list, mts, roster, total, today }){
+  const a = acc(), past = day < today;
+  const mineRow = list.find(x => x.user.id === S.me.id);
+  const absent = new Set(list.map(x => x.user.id));
+  const avail = roster.filter(p => !absent.has(p.id));
+  const meetHtml = mts.map(mt => `<div class="mt-meet">
+      <div><div class="t">📌 ${kstTimeOf(mt.starts_at)} 회의 확정</div>
+        ${mt.note ? `<div class="n">${esc(mt.note)}</div>` : ''}
+        <div class="muted" style="font-size:12px;margin-top:4px">확정: ${esc(nameOf(mt.creator))}</div></div>
+      ${a.admin && !past ? `<button class="btn sm danger" data-act="meet-cancel" data-id="${mt.id}">회의 취소</button>` : ''}
+    </div>`).join('');
+  const mine = past ? '' : `<div class="mt-mine">
+      <input class="input" id="meet-note" maxlength="40" placeholder="메모 (선택) 예: 21시 이후 가능, 늦게 참석" value="${esc(mineRow?.note || '')}">
+      ${mineRow
+        ? `<button class="btn sm" data-act="meet-note" data-day="${day}">메모 저장</button>
+           <button class="btn sm ghost" data-act="meet-attend" data-day="${day}">불참 취소</button>`
+        : `<button class="btn sm red" data-act="meet-absent" data-day="${day}">이날 불참</button>`}
+    </div>`;
+  const admin = a.admin && !past ? `<details class="mt-admin">
+      <summary>📌 이날 회의 확정하기</summary>
+      <div class="row">
+        <label for="meet-time" class="muted" style="font-size:13px">시간</label>
+        <input class="input" type="time" id="meet-time" value="21:00" style="width:130px">
+        <span class="muted" style="font-size:12.5px">확정하면 로켓단 ${total}명에게 디스코드 DM이 가요.</span>
+      </div>
+      <textarea class="input" id="meet-mnote" maxlength="300" placeholder="메모 (선택) 예: 마을 회관 2층 · 안건: 다음 달 대회 준비"></textarea>
+      <div class="row"><button class="btn red" data-act="meet-create" data-day="${day}">회의 확정하고 알림 보내기</button></div>
+    </details>` : '';
+  const li = (x) => `<li><b>${esc(nameOf(x.user))}</b>${x.note ? ` <span>— ${esc(x.note)}</span>` : ''}</li>`;
+  return `<section class="panel mt-detail" id="meet-detail">
+    <h3>${dayLabel(day)}</h3>
+    <div class="sum">${past ? '지난 날짜 · ' : ''}로켓단 ${total}명 중 <b>${list.length}명 불참</b> · ${avail.length}명 참석 가능</div>
+    ${meetHtml}${mine}
+    <div class="mt-cols">
+      <div class="no"><h4>❌ 불참 ${list.length}</h4>${list.length ? `<ul>${list.map(li).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요 🎉</div>'}</div>
+      <div><h4>✅ 참석 가능 ${avail.length}</h4>${avail.length ? `<ul>${avail.map(p => `<li>${esc(nameOf(p))}</li>`).join('')}</ul>` : '<div class="muted" style="font-size:13px">없어요</div>'}</div>
+    </div>
+    ${admin}
+  </section>`;
 }
 
 function listingCard(l){
@@ -1756,7 +2027,66 @@ const ACTIONS = {
   'close-modal'(){ closeModal(); },
   'demo-role'(d){ S.api.setRole(d.role); refresh(); },
   'exit-demo'(){ location.href = location.pathname; },
-  'rocket-tab'(d){ S.rocketTab = d.tab; renderView(); },
+  'rocket-tab'(d){
+    S.rocketTab = d.tab;
+    if (location.hash === '#rocket/meet' && d.tab !== 'meet') history.replaceState(null, '', '#rocket');
+    renderView();
+  },
+  async 'meet-month'(d){
+    const M = meetState(), dir = Number(d.dir);
+    if (!dir) M.month = kstToday().slice(0, 7);
+    else { const [y, m] = M.month.split('-').map(Number); M.month = new Date(Date.UTC(y, m - 1 + dir, 1)).toISOString().slice(0, 7); }
+    M.day = null;
+    await meetRefresh();
+  },
+  async 'meet-mode'(d){ meetState().mode = d.mode; await meetRefresh(); },
+  async 'meet-go'(d){
+    const M = meetState(); M.month = d.day.slice(0, 7); M.day = d.day;
+    await meetRefresh();
+    $('#meet-detail')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  },
+  async 'meet-day'(d, el){
+    const M = meetState();
+    if (S.meetBusy) return;
+    M.day = d.day;
+    S.meetBusy = true;
+    try {
+      if (M.mode === 'mark') {
+        if (d.day < kstToday()) toast('지난 날짜는 바꿀 수 없어요.', 'warn');
+        else if (el.classList.contains('mine')) await S.api.removeAbsence(d.day);
+        else await S.api.addAbsence(d.day, '');
+      }
+    } finally { S.meetBusy = false; }
+    await meetRefresh();
+  },
+  async 'meet-absent'(d){
+    await S.api.addAbsence(d.day, ($('#meet-note')?.value || '').trim());
+    toast(`${dayLabel(d.day)} 불참으로 표시했어요.`);
+    await meetRefresh();
+  },
+  async 'meet-note'(d){
+    await S.api.setAbsenceNote(d.day, ($('#meet-note')?.value || '').trim());
+    toast('메모를 저장했어요.');
+    await meetRefresh();
+  },
+  async 'meet-attend'(d){ await S.api.removeAbsence(d.day); toast('불참을 취소했어요.'); await meetRefresh(); },
+  async 'meet-create'(d){
+    const time = $('#meet-time')?.value || '', note = ($('#meet-mnote')?.value || '').trim();
+    if (!/^\d{2}:\d{2}$/.test(time)) throw new Error('회의 시간을 골라 주세요.');
+    if (!await ask('회의 확정', `${dayLabel(d.day)} ${time}에 회의를 확정할까요? 로켓단 전원에게 디스코드 DM으로 알려요.`, '확정하고 알림 보내기')) return;
+    const r = await S.api.meeting({ action:'create', day:d.day, time, note });
+    const failed = r.dm?.failed || [];
+    toast(failed.length
+      ? `회의를 확정했어요. ${r.dm.sent}명에게 DM을 보냈고, ${failed.join(', ')} 님에게는 보내지 못했어요. (디스코드 서버 미가입 또는 DM 차단)`
+      : `회의를 확정하고 로켓단 ${r.dm?.sent ?? 0}명에게 DM을 보냈어요.`, failed.length ? 'warn' : '');
+    await meetRefresh();
+  },
+  async 'meet-cancel'(d){
+    if (!await ask('회의 취소', '이 회의를 취소할까요? 로켓단 전원에게 취소 DM이 가요.', '회의 취소', true)) return;
+    const r = await S.api.meeting({ action:'cancel', id:Number(d.id) });
+    toast(`회의를 취소했어요.${r.dm?.sent ? ` ${r.dm.sent}명에게 알렸어요.` : ''}`);
+    await meetRefresh();
+  },
 
   async write(d){
     const B = BOARDS[d.board];

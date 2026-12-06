@@ -18,6 +18,7 @@ api/admin-member.js  관리자: 회원 삭제 · 차단 해제
 api/discord-member.js 회원의 뒷세계 디스코드 참가 여부 확인
 api/discord-join.js  디스코드 로그인 때 서버 자동 참가
 api/entry-decide.js  사이트에서 의뢰자가 판매자 수락을 '거래 수락 / 거절'
+api/meeting.js       로켓단 회의 확정 · 취소 (관리자) → 로켓단 전원 DM
 api/discord-interact.js 디스코드 DM의 [거래 수락] [거절] 버튼 처리
 api/_entry.js, _fmt.js 위 두 기능과 알림 문구 공용 코드
 vercel.json          매일 keepalive 실행 예약
@@ -36,7 +37,8 @@ GitHub 저장소 최상위에 그대로 올리면 됩니다. Vercel 프로젝트
 |---|---|---|
 | `supabase/migrations/002_pokemon_deadlines.sql` | 포켓몬 상세 정보, 자동 마감 시각(PVP·경매는 비워 두면 7일), 의뢰 7일 마감·1인 1의뢰 | Supabase → SQL Editor에 전체 붙여넣고 Run (여러 번 실행해도 안전) |
 | `supabase/migrations/003_admin_only_events.sql` | PVP 대회 · 경매 글은 관리자만 작성, 회원 삭제(글은 '탈퇴한 회원'으로 유지) · 차단 | 위와 같음 |
-| `supabase/migrations/004_request_decisions.sql` | 포켓몬 의뢰: 의뢰자의 거래 수락 / 거절 상태, 거절된 수락은 판매자가 지울 수 없음 | 위와 같음 (003을 먼저 실행) |
+| `supabase/migrations/004_request_decisions.sql` | 포켓몬 의뢰: 의뢰자의 거래 수락 / 거절 상태, 거절된 수락은 판매자가 지울 수 없음 | 위와 같음 |
+| `supabase/migrations/005_meetings.sql` | 로켓단 회의 일정: 불참 날짜 + 메모, 확정된 회의, 로켓단 명단 | 위와 같음 |
 
 처음 설치하는 경우에는 아래 1단계의 `schema.sql`에 위 내용이 이미 들어 있으니 따로 실행하지 않아도 됩니다.
 
@@ -142,6 +144,7 @@ Vercel 프로젝트 → **Settings → Environment Variables**:
 | 의뢰 수락 / 대회 참가 / 경매 참여 신청 | 글쓴이에게 DM (포켓몬 의뢰는 [거래 수락] [거절] 버튼 포함) |
 | 의뢰자가 거래 수락 | 판매자에게 DM (의뢰자, 포켓몬, 보수) · 의뢰 자동 마감 · 기다리던 다른 판매자에게 마감 안내 DM |
 | 의뢰자가 거절 | 판매자에게 거절 DM · 의뢰 글 수락 목록에 '거절됨' 표시 |
+| 관리자가 회의 확정 / 취소 (로켓단 → 회의 일정) | 로켓단 전원에게 DM (일시, 메모, 그날 불참 표시한 사람) |
 | 로켓단 거래 예약 | **두 사람 모두에게 DM** (포켓몬, 주는 사람, 받는 사람, 전할 말) |
 | 닉네임 저장 (인증 요청) | 알림 채널 |
 
