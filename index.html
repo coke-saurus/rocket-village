@@ -1219,7 +1219,7 @@ function makeDemoApi(){
 /* =====================================================================
    화면
    ===================================================================== */
-const S = { api:null, me:null, rocketTab:'have', memberQuery:'' };
+const S = { api:null, me:null, rocketTab:'meet', memberQuery:'' };
 const acc = () => S.me?.acc || {};
 
 function tabList(){
@@ -1632,10 +1632,10 @@ async function viewRocket(){
   if (location.hash === '#rocket/meet') S.rocketTab = 'meet';
   const sub = S.rocketTab;
   const seg = `<div class="seg">
+    <button data-act="rocket-tab" data-tab="meet" class="${sub === 'meet' ? 'on' : ''}">회의 일정</button>
     <button data-act="rocket-tab" data-tab="have" class="${sub === 'have' ? 'on' : ''}">보유 포켓몬</button>
     <button data-act="rocket-tab" data-tab="need" class="${sub === 'need' ? 'on' : ''}">구해요</button>
-    <button data-act="rocket-tab" data-tab="res" class="${sub === 'res' ? 'on' : ''}">예약 현황</button>
-    <button data-act="rocket-tab" data-tab="meet" class="${sub === 'meet' ? 'on' : ''}">회의 일정</button></div>`;
+    <button data-act="rocket-tab" data-tab="res" class="${sub === 'res' ? 'on' : ''}">예약 현황</button></div>`;
   const head = sub === 'meet'
     ? `<div class="head"><div><div class="code">MEMBERS ONLY · 로켓단 전용</div><h1>로켓단 회의 일정</h1>
       <p>회의에 못 오는 날을 표시해 두면, 날짜별로 몇 명이 빠지는지와 누가 안 되는지 한눈에 볼 수 있어요.</p></div></div>`

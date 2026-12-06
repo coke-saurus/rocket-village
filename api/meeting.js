@@ -2,12 +2,12 @@
 //   { action: 'create', day: 'YYYY-MM-DD', time: 'HH:MM', note }  → 회의 확정 + 로켓단 전원에게 DM
 //   { action: 'cancel', id }                                       → 회의 취소 + 로켓단 전원에게 DM
 // 시간은 한국 시간(KST) 기준
-import { db, getUser, getAccess, httpError, sendDM, clip, siteUrl, RED } from './_lib.js';
+import { db, getUser, getAccess, httpError, sendDM, clip, siteUrl, RED, rocketName } from './_lib.js';
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const unix = (d) => Math.floor(new Date(d).getTime() / 1000);
-const nameOf = (p) => p?.mc_name || p?.discord_name || '탈퇴한 회원';
+const nameOf = rocketName; // 로켓단 DM: 관리자가 정한 표시 닉네임
 const kstDay = (d) => new Date(new Date(d).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
 
 function linkRow() {

@@ -115,6 +115,12 @@ export function who(p) {
   return p.discord_id ? `${name} (<@${p.discord_id}>)` : name;
 }
 
+// 로켓단 관련 DM용 이름: 관리자가 정한 표시 닉네임만 (없으면 마크 닉네임)
+export function rocketName(p) {
+  if (!p) return '탈퇴한 회원';
+  return p.rocket_alias || p.mc_name || p.discord_name || '이름 없음';
+}
+
 export const clip = (s, n) => {
   const t = String(s ?? '').trim();
   return t.length > n ? `${t.slice(0, n - 1)}…` : t || '-';

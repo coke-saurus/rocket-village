@@ -1,7 +1,7 @@
 // POST /api/notify  { type, id }
 // 사이트에서 글·신청·예약을 만든 직후 호출 → 디스코드로 알림
 import {
-  db, getUser, getAccess, claimNotify, sendDM, sendDMMessage, postChannel, discord,
+  db, getUser, getAccess, claimNotify, sendDM, sendDMMessage, postChannel, rocketName, discord,
   who, clip, siteUrl, httpError, RED, GOLD, env,
 } from './_lib.js';
 import { pkFields, rewardText, ts } from './_fmt.js';
@@ -108,13 +108,13 @@ async function onEntry(user, id) {
 // 로켓단 거래 예약 → 두 사람 모두에게 DM
 async function onReservation(user, id) {
   const [r] = await db(
-    `rocket_reservations?id=eq.${id}&select=*,listing:rocket_listings(id,kind,pokemon,details,author_id,meta),requester:profiles(mc_name,discord_name,discord_id)`,
+    `rocket_reservations?id=eq.${id}&select=*,listing:rocket_listings(id,kind,pokemon,details,author_id,meta),requester:profiles(*)`,
   );
   if (!r) throw httpError(404, '예약을 찾을 수 없습니다');
   if (r.requester_id !== user.id) throw httpError(403, '본인 예약만 알릴 수 있습니다');
   if (!(await claimNotify('rocket_reservations', id))) return { skipped: true };
 
-  const [owner] = await db(`profiles?id=eq.${r.listing.author_id}&select=mc_name,discord_name,discord_id`);
+  const [owner] = await db(`profiles?id=eq.${r.listing.author_id}&select=*`);
   const ownerGives = r.listing.kind === 'have';
   const giver = ownerGives ? owner : r.requester;
   const receiver = ownerGives ? r.requester : owner;
@@ -125,23 +125,23 @@ async function onReservation(user, id) {
     url: siteUrl() ? `${siteUrl()}/#rocket` : undefined,
     fields: [
       ...(r.listing.meta?.pk ? pkFields(r.listing.meta.pk) : [{ name: '포켓몬', value: clip(r.listing.pokemon, 200), inline: true }]),
-      { name: '주는 사람', value: who(giver), inline: true },
-      { name: '받는 사람', value: who(receiver), inline: true },
-      { name: `${r.requester?.mc_name || '신청자'}님이 전할 말`, value: clip(r.message, 1000) },
+      { name: '주는 사람', value: rocketName(giver), inline: true },
+      { name: '받는 사람', value: rocketName(receiver), inline: true },
+      { name: `${rocketName(r.requester)}님이 전할 말`, value: clip(r.message, 1000) },
       ...(r.listing.details ? [{ name: '포켓몬 정보', value: clip(r.listing.details, 1000) }] : []),
     ],
     thumbnail: r.listing.meta?.pk?.icon ? { url: r.listing.meta.pk.icon } : undefined,
-    footer: { text: '시간이 안 맞으면 디스코드로 직접 조율해 주세요 · 거래가 끝나면 사이트에서 완료를 눌러주세요' },
+    footer: { text: '거래가 끝나면 사이트에서 완료를 눌러주세요' },
     timestamp: r.created_at,
   };
 
   const [toOwner, toRequester] = await Promise.all([
     sendDM(owner?.discord_id, {
-      content: `📮 **${r.requester?.mc_name || '로켓단원'}**님이 회원님의 글에 거래 예약을 만들었어요.`,
+      content: `📮 **${rocketName(r.requester)}**님이 회원님의 글에 거래 예약을 만들었어요.`,
       embeds: [embed],
     }),
     sendDM(r.requester?.discord_id, {
-      content: `✅ **${owner?.mc_name || '로켓단원'}**님과의 거래 예약이 만들어졌어요.`,
+      content: `✅ **${rocketName(owner)}**님과의 거래 예약이 만들어졌어요.`,
       embeds: [embed],
     }),
   ]);
